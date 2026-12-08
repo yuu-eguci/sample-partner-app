@@ -1,0 +1,96 @@
+/*
+  NOTE: Getting started の通りにコピペしたもの。
+        https://shopify.dev/apps/getting-started/build-app-example/frontend
+*/
+import { useNavigate, TitleBar, Loading } from "@shopify/app-bridge-react";
+import {
+  LegacyCard,
+  EmptyState,
+  Layout,
+  Page,
+  SkeletonBodyText,
+} from "@shopify/polaris";
+import { QRCodeIndex } from "../components";
+import { useAppQuery } from "../hooks";
+import type { QRCode } from "../types";
+
+export default function HomePage() {
+  /*
+    Add an App Bridge useNavigate hook to set up the navigate function.
+    This function modifies the top-level browser URL so that you can
+    navigate within the embedded app and keep the browser in sync on reload.
+  */
+  const navigate = useNavigate();
+
+  /* useAppQuery wraps react-query and the App Bridge authenticatedFetch function */
+  const {
+    data: QRCodes,
+    isLoading,
+
+    /*
+      react-query provides stale-while-revalidate caching.
+      By passing isRefetching to Index Tables we can show stale data and a loading state.
+      Once the query refetches, IndexTable updates and the loading state is removed.
+      This ensures a performant UX.
+    */
+    isRefetching,
+  } = useAppQuery<QRCode[]>({
+    url: "/api/qrcodes",
+  });
+
+  /* Set the QR codes to use in the list */
+  const qrCodesMarkup = QRCodes?.length ? (
+    <QRCodeIndex QRCodes={QRCodes} loading={isRefetching} />
+  ) : null;
+
+  /* loadingMarkup uses the loading component from AppBridge and components from Polaris  */
+  const loadingMarkup = isLoading ? (
+    <LegacyCard sectioned>
+      <Loading />
+      <SkeletonBodyText />
+    </LegacyCard>
+  ) : null;
+
+  /* Use Polaris Card and EmptyState components to define the contents of the empty state */
+  const emptyStateMarkup =
+    !isLoading && !QRCodes?.length ? (
+      <LegacyCard sectioned>
+        <EmptyState
+          heading="Create unique QR codes for your product"
+          /* This button will take the user to a Create a QR code page */
+          action={{
+            content: "Create QR code",
+            onAction: () => navigate("/qrcodes/new"),
+          }}
+          image="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
+        >
+          <p>
+            Allow customers to scan codes and buy products using their phones.
+          </p>
+        </EmptyState>
+      </LegacyCard>
+    ) : null;
+
+  /*
+    Use Polaris Page and TitleBar components to create the page layout,
+    and include the empty state contents set above.
+  */
+  return (
+    <Page fullWidth={!!qrCodesMarkup}>
+      <TitleBar
+        title="💚💙 QR codes 💙💚"
+        primaryAction={{
+          content: "Create QR code",
+          onAction: () => navigate("/qrcodes/new"),
+        }}
+      />
+      <Layout>
+        <Layout.Section>
+          {loadingMarkup}
+          {qrCodesMarkup}
+          {emptyStateMarkup}
+        </Layout.Section>
+      </Layout>
+    </Page>
+  );
+}
